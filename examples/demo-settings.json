@@ -1,0 +1,1 @@
+{"hooks":{"PreToolUse":[{"hooks":[{"command":"python3 examples/hooks/block-destructive.py","type":"command"}],"matcher":"Bash"},{"hooks":[{"command":"true","type":"command"}],"matcher":"Read"}]}}

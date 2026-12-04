@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""Wrapper: run hook-doctor from a checkout without installing it.
+
+Usage: ./hook-doctor check settings.json
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from hook_doctor.cli import main
+
+if __name__ == "__main__":
+    sys.exit(main())
