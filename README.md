@@ -2,6 +2,13 @@
 
 Your Claude Code hook doesn't fire, and nothing tells you why. This tool finds the exact layer that fails — loaded, event, matcher (the pattern that picks which tool the hook applies to), or handler — and tells you the fix. Offline, Python only, no dependencies.
 
+[![tests](https://github.com/toukirtasnim/claude-hook-doctor/actions/workflows/test.yml/badge.svg)](https://github.com/toukirtasnim/claude-hook-doctor/actions/workflows/test.yml)
+
+![hook-doctor example: a matcher written as an array fails the Loaded layer, a destructive rm command is BLOCKED by JSON deny, ls is ALLOWED, and the demo settings file passes](assets/claude-hook-doctor.svg)
+
+**Before:** your hook silently never fires, and you rewrite a script that never ran.
+**After:** one command names the failing layer — Loaded, Event, Matcher, or Handler — and prints the exact fix.
+
 When a hook "doesn't fire", four different failures share the name: Claude Code never loaded it, the event never happened, the matcher didn't match, or the handler ran but its answer never reached Claude.
 
 `hook-doctor` checks those layers in order, so you stop rewriting a script that never ran.
@@ -17,6 +24,12 @@ python3 hook-doctor check examples/demo-settings.json
 ```
 
 ## Quickstart — find a broken hook in 30 seconds
+
+Fastest proof it works — the shipped demo (a passing check, a blocked destructive command, and a broken file diagnosed):
+
+```bash
+sh examples/demo.sh
+```
 
 Check a settings file. This is the demo file shipped in the repo, and it passes:
 
@@ -135,6 +148,19 @@ All three commands also exit 2 when no settings file is found, the settings file
 - A secret pasted into a hook command (hooks run with your full permissions)
 - A hook that times out
 
+## Troubleshooting
+
+Problems with the tool itself, not your hooks:
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `python3: command not found` (Windows) | Windows installs Python as `py` / `python` | Use `py -3 hook-doctor ...` in place of `python3 hook-doctor ...` |
+| Exit 2, no settings file found | `check` with no path looks in `.claude/settings.json`, then `~/.claude/settings.json`, and found neither | Pass the path explicitly: `python3 hook-doctor check ~/.claude/settings.json` |
+| Exit 2, settings file is not valid JSON | A `//` comment or trailing comma — settings must be strict JSON | Fix the JSON at the line the error names; one bad character stops the whole file's hooks loading |
+| `simulate` / `doctor` seems to run your hook | It does — that is how it sees the real answer | Add `--no-run` to only report which hooks match, without executing anything |
+| `doctor` says PASS but the hook still doesn't fire in Claude Code | The hook is fine; the session isn't seeing it | Run `/hooks` in Claude Code to confirm it loaded, then start a session with `claude --debug-file /tmp/claude.log` |
+| Unknown event name for a newer Claude Code | The event list was verified on 2026-11-30 | Whitelist it with `--allow-event <name>` |
+
 ## FAQ
 
 **Why doesn't my hook fire?**
@@ -189,6 +215,16 @@ python3 -m unittest discover -s tests -v
 ```
 
 104 tests, all passing on Python 3.12. The suite covers every exit code, every layer of `doctor`, every matcher rule, and the demo hook's deny rules. Tests invoke the `hook-doctor` wrapper through the Python interpreter, so they work on any checkout regardless of the executable bit.
+
+## More from this series
+
+Other Claude Code diagnosers by the same author — each takes one exact error
+message and returns the failing layer and the fix:
+
+- [claude-mcp-failed-to-connect](https://github.com/toukirtasnim/claude-mcp-failed-to-connect) — MCP server says "Failed to connect": which of the six layers broke, and the exact fix command.
+- [claude-prompt-too-long](https://github.com/toukirtasnim/claude-prompt-too-long) — "Prompt is too long": which of the 8 variants you hit, and what filled the context window.
+- [claude-skill-doctor](https://github.com/toukirtasnim/claude-skill-doctor) — a Claude skill that won't trigger or load, diagnosed layer by layer.
+- [claude-unknown-skill](https://github.com/toukirtasnim/claude-unknown-skill) — "Unknown skill" errors: why Claude Code can't see the skill you installed.
 
 ## License
 
